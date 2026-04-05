@@ -4,66 +4,73 @@
   <link rel="stylesheet" href="https://p.trellocdn.com/power-up.css">
   <script src="https://p.trellocdn.com/power-up.min.js"></script>
   <style>
-    select { margin-bottom: 10px; width: 100%; }
-    .matrix-preview { font-weight: bold; padding: 5px; border-radius: 3px; text-align: center; }
-    .do { background: #eb5a46; color: white; } /* Quan trọng & Khẩn cấp */
-    .schedule { background: #f2d600; }        /* Quan trọng & Không khẩn cấp */
-    .delegate { background: #ff9f1a; }        /* Không quan trọng & Khẩn cấp */
-    .eliminate { background: #b6bbce; }       /* Không quan trọng & Không khẩn cấp */
+    body { height: auto; padding: 10px; background: #f4f5f7; border-radius: 3px; }
+    .matrix-container { display: flex; gap: 20px; align-items: center; }
+    select { padding: 5px; border-radius: 3px; border: 1px solid #ddd; }
+    .badge-preview { padding: 4px 8px; border-radius: 3px; font-weight: bold; color: white; }
   </style>
 </head>
 <body>
-  <label>Độ Quan Trọng (1-5):</label>
-  <select id="importance">
-    <option value="1">1 - Thấp</option><option value="2">2</option>
-    <option value="3">3 - Trung bình</option><option value="4">4</option><option value="5">5 - Cao</option>
-  </select>
-
-  <label>Độ Khẩn Cấp (1-5):</label>
-  <select id="urgency">
-    <option value="1">1 - Thấp</option><option value="2">2</option>
-    <option value="3">3 - Trung bình</option><option value="4">4</option><option value="5">5 - Cao</option>
-  </select>
-
-  <div id="status" class="matrix-preview"></div>
+  <div class="matrix-container">
+    <div>
+      <label>Quan trọng (1-5):</label>
+      <select id="importance"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+    </div>
+    <div>
+      <label>Khẩn cấp (1-5):</label>
+      <select id="urgency"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+    </div>
+    <div id="status" class="badge-preview"></div>
+  </div>
 
   <script>
     var t = TrelloPowerUp.initialize({
-      'card-buttons': function(t, options) {
-        return [{
+      // 1. Hiển thị bảng chọn ngay trong nội dung thẻ (Card Back)
+      'card-back-section': function(t, options) {
+        return {
+          title: 'Ma trận Eisenhower',
           icon: 'https://cdn.hyperdev.com/us-east-1%3A3d31b21c-02d0-481d-82c1-7c29e7427351%2Ficon-gray.svg',
-          text: 'Ma trận Eisenhower',
-          callback: function(t) {
-            return t.popup({ title: "Thiết lập ưu tiên", url: './index.html' });
-          }
-        }];
+          content: { type: 'iframe', url: t.signUrl('./index.html'), height: 80 }
+        };
       },
+      // 2. Hiển thị chỉ số ngoài mặt thẻ
       'card-badges': function(t, options) {
         return t.get('card', 'shared').then(function(data) {
-          if (data.importance && data.urgency) {
-            var label = getEisenhowerLabel(data.importance, data.urgency);
-            return [{ text: 'Qtrọng: ' + data.importance + ' | Khẩn: ' + data.urgency, color: label.color }];
+          if (data && data.importance) {
+            var colors = ['#61bd4f', '#f2d600', '#ff9f1a', '#eb5a46', '#eb5a46'];
+            var colorIdx = Math.max(data.importance, data.urgency) - 1;
+            return [{ text: `Qtrọng: ${data.importance} | Khẩn: ${data.urgency}`, color: 'blue' }];
           }
           return [];
         });
       }
     });
 
-    // Logic xử lý khi người dùng thay đổi giá trị
-    document.getElementById('importance').onchange = save;
-    document.getElementById('urgency').onchange = save;
+    // Tự động load dữ liệu cũ và lưu dữ liệu mới
+    t.render(function() {
+      return t.get('card', 'shared').then(function(data) {
+        if (data.importance) document.getElementById('importance').value = data.importance;
+        if (data.urgency) document.getElementById('urgency').value = data.urgency;
+        updateUI(data.importance, data.urgency);
+      });
+    });
 
     function save() {
       var imp = document.getElementById('importance').value;
       var urg = document.getElementById('urgency').value;
+      updateUI(imp, urg);
       return t.set('card', 'shared', { importance: imp, urgency: urg });
     }
 
-    function getEisenhowerLabel(imp, urg) {
-      if (imp >= 3 && urg >= 3) return { text: "DO NOW", color: 'red' };
-      if (imp >= 3 && urg < 3) return { text: "SCHEDULE", color: 'yellow' };
-      if (imp < 3 && urg >= 3) return { text: "DELEGATE", color: 'orange' };
-      return { text: "ELIMINATE", color: 'light-gray' };
+    document.getElementById('importance').onchange = save;
+    document.getElementById('urgency').onchange = save;
+
+    function updateUI(imp, urg) {
+      var el = document.getElementById('status');
+      if (imp >= 3 && urg >= 3) { el.textContent = 'LÀM NGAY'; el.style.background = '#eb5a46'; }
+      else if (imp >= 3) { el.textContent = 'LÊN LỊCH'; el.style.background = '#f2d600'; el.style.color = 'black'; }
+      else if (urg >= 3) { el.textContent = 'ỦY QUYỀN'; el.style.background = '#ff9f1a'; }
+      else { el.textContent = 'XEM XÉT'; el.style.background = '#b6bbce'; }
     }
   </script>
 </body>
