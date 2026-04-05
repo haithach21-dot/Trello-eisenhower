@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <link rel="stylesheet" href="https://p.trellocdn.com/power-up.css">
+  <script src="https://p.trellocdn.com/power-up.min.js"></script>
+  <style>
+    select { margin-bottom: 10px; width: 100%; }
+    .matrix-preview { font-weight: bold; padding: 5px; border-radius: 3px; text-align: center; }
+    .do { background: #eb5a46; color: white; } /* Quan trọng & Khẩn cấp */
+    .schedule { background: #f2d600; }        /* Quan trọng & Không khẩn cấp */
+    .delegate { background: #ff9f1a; }        /* Không quan trọng & Khẩn cấp */
+    .eliminate { background: #b6bbce; }       /* Không quan trọng & Không khẩn cấp */
+  </style>
+</head>
+<body>
+  <label>Độ Quan Trọng (1-5):</label>
+  <select id="importance">
+    <option value="1">1 - Thấp</option><option value="2">2</option>
+    <option value="3">3 - Trung bình</option><option value="4">4</option><option value="5">5 - Cao</option>
+  </select>
+
+  <label>Độ Khẩn Cấp (1-5):</label>
+  <select id="urgency">
+    <option value="1">1 - Thấp</option><option value="2">2</option>
+    <option value="3">3 - Trung bình</option><option value="4">4</option><option value="5">5 - Cao</option>
+  </select>
+
+  <div id="status" class="matrix-preview"></div>
+
+  <script>
+    var t = TrelloPowerUp.initialize({
+      'card-buttons': function(t, options) {
+        return [{
+          icon: 'https://cdn.hyperdev.com/us-east-1%3A3d31b21c-02d0-481d-82c1-7c29e7427351%2Ficon-gray.svg',
+          text: 'Ma trận Eisenhower',
+          callback: function(t) {
+            return t.popup({ title: "Thiết lập ưu tiên", url: './index.html' });
+          }
+        }];
+      },
+      'card-badges': function(t, options) {
+        return t.get('card', 'shared').then(function(data) {
+          if (data.importance && data.urgency) {
+            var label = getEisenhowerLabel(data.importance, data.urgency);
+            return [{ text: 'Qtrọng: ' + data.importance + ' | Khẩn: ' + data.urgency, color: label.color }];
+          }
+          return [];
+        });
+      }
+    });
+
+    // Logic xử lý khi người dùng thay đổi giá trị
+    document.getElementById('importance').onchange = save;
+    document.getElementById('urgency').onchange = save;
+
+    function save() {
+      var imp = document.getElementById('importance').value;
+      var urg = document.getElementById('urgency').value;
+      return t.set('card', 'shared', { importance: imp, urgency: urg });
+    }
+
+    function getEisenhowerLabel(imp, urg) {
+      if (imp >= 3 && urg >= 3) return { text: "DO NOW", color: 'red' };
+      if (imp >= 3 && urg < 3) return { text: "SCHEDULE", color: 'yellow' };
+      if (imp < 3 && urg >= 3) return { text: "DELEGATE", color: 'orange' };
+      return { text: "ELIMINATE", color: 'light-gray' };
+    }
+  </script>
+</body>
+</html>
